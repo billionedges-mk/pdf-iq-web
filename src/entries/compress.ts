@@ -22,7 +22,16 @@ let file: File | null = null;
 let sourceBytes: Uint8Array | null = null;
 let doc: PDFDocument | null = null;
 let analysis: Analysis | null = null;
-let preset: Preset = PRESETS[0];
+/**
+ * A size page (/compress-pdf-to-100kb/ and its siblings, tools/size-pages.mjs) is this tool set up for one size: the
+ * heading block carries the size in bytes, its label, and the free preset worth trying first. Absent on /compress/.
+ */
+const sizePage = $<HTMLElement>('[data-size-target]')?.dataset;
+const sizeTarget = sizePage ? Number(sizePage.sizeTarget) : null;
+const sizeLabel = sizePage?.sizeLabel ?? '';
+const startPreset: Preset = PRESETS.find((p) => p.key === sizePage?.sizeStart) ?? PRESETS[0];
+
+let preset: Preset = startPreset;
 let result: CompressResult | null = null;
 let controller: AbortController | null = null;
 let busy = false;
@@ -84,6 +93,16 @@ function renderSelected(): void {
   $('[data-file-meta]')!.textContent = bits.join(' · ');
 
   $('[data-signed-note]')!.hidden = !analysis.signed;
+
+  // A size page says, before any work, when the file is already under its size: measured, so it can be said.
+  const fit = $('[data-size-fit]');
+  if (fit) {
+    const under = sizeTarget != null && file.size <= sizeTarget;
+    fit.hidden = !under;
+    fit.textContent = under
+      ? `This file is already under ${sizeLabel}: ${file.size.toLocaleString('en-GB')} bytes, against ${sizeTarget!.toLocaleString('en-GB')}. Compressing it is optional.`
+      : '';
+  }
 
   renderPresets();
   renderPlan();
@@ -287,6 +306,19 @@ function renderResult(r: CompressResult, which: Preset | null): void {
   $('[data-res-how]')!.textContent = describeCompressed(r);
   $('[data-signed-warning]')!.hidden = !r.signed;
 
+  // On a size page, this result against the page's size — in exact bytes, because the rounded size above can read
+  // "100 KB" for a file a few hundred bytes over 100 KB.
+  const verdict = $('[data-size-verdict]');
+  if (verdict) {
+    verdict.hidden = sizeTarget == null;
+    if (sizeTarget != null) {
+      const exact = r.afterBytes.toLocaleString('en-GB');
+      verdict.textContent = r.afterBytes <= sizeTarget
+        ? `Under ${sizeLabel}: ${exact} bytes, against a limit of ${sizeTarget.toLocaleString('en-GB')}.`
+        : `Still over ${sizeLabel}, by ${(r.afterBytes - sizeTarget).toLocaleString('en-GB')} bytes (${exact} against ${sizeTarget.toLocaleString('en-GB')}).`;
+    }
+  }
+
   const outName = suffixName(file!.name, '-small');
   lastResult = { bytes: r.bytes, name: outName };
   const save = $<HTMLButtonElement>('[data-save]')!;
@@ -368,7 +400,7 @@ function reset(): void {
   doc = null;
   analysis = null;
   result = null;
-  preset = PRESETS[0];
+  preset = startPreset;
   shell.show('empty');
 }
 

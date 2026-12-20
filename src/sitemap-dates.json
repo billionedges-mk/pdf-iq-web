@@ -8,8 +8,32 @@
     "date": "2026-09-24"
   },
   "compress": {
-    "sha": "4cd73c21e51dcdac",
-    "date": "2026-09-24"
+    "sha": "4fec259669047fb7",
+    "date": "2026-12-20"
+  },
+  "compress-pdf-to-100kb": {
+    "sha": "d9c6b97d0a270b38",
+    "date": "2026-12-20"
+  },
+  "compress-pdf-to-1mb": {
+    "sha": "649d2940ce68d51d",
+    "date": "2026-12-20"
+  },
+  "compress-pdf-to-200kb": {
+    "sha": "2f602d51b09fd147",
+    "date": "2026-12-20"
+  },
+  "compress-pdf-to-2mb": {
+    "sha": "ac553d51061cdbaa",
+    "date": "2026-12-20"
+  },
+  "compress-pdf-to-500kb": {
+    "sha": "61a623b5b655e055",
+    "date": "2026-12-20"
+  },
+  "compress-pdf-to-50kb": {
+    "sha": "946c2a1ba1068426",
+    "date": "2026-12-20"
   },
   "for-professionals": {
     "sha": "13c138f7e78f921f",

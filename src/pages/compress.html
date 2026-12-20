@@ -50,6 +50,8 @@
           <button type="button" class="btn" data-start>Compress on this device</button>
         </div>
         <p class="hint" data-plan>&nbsp;</p>
+        <!-- On a size page (tools/size-pages.mjs): said as soon as the file is read, when it is already under the size. -->
+        <p class="hint" data-size-fit hidden></p>
       </div>
 
       <div class="tool-aside">
@@ -119,6 +121,8 @@
           <p data-signed-warning hidden>This file was digitally signed. The signature does not survive rebuilding the
              document, so the saved copy will show as unsigned. Your original is untouched.</p>
           <!--PRO--><p data-pro-target-note hidden></p><!--/PRO-->
+          <!-- On a size page: this file's result against the page's size, in exact bytes. -->
+          <p data-size-verdict hidden></p>
         </div>
         <div class="res__acts">
           <button type="button" class="btn" data-save>Save</button>
@@ -183,6 +187,8 @@
         </div>
       </div>
     </section>
+
+    <!--SIZE_LINKS-->
 
     <!--FAQ-->
 

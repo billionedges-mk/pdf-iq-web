@@ -995,6 +995,10 @@ textarea.askfield__input { resize: vertical; min-height: 104px; }
 /* Questions. Closed by default: the tool has to stay above the fold, and six open prose
    answers would make a tool page read like an article. */
 .faq { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 20px; }
+/* The compress-to-a-size pages (tools/size-pages.mjs): the guide stands where /compress/ has its questions, and is set
+   off the same way. The links row joins /compress/ and the size pages both ways, as one quiet line under the tool. */
+.sizeguide { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 4px; }
+.sizelinks { margin-top: 28px; font-size: 14.5px; line-height: 1.6; color: var(--ink-78); }
 .faq__title { margin: 0 0 4px; font-size: 13px; font-weight: 700; text-transform: uppercase;
   letter-spacing: .08em; color: var(--ink-74); }
 .faq__item { border-bottom: 1px solid var(--line); }

@@ -177,7 +177,8 @@ export function ogImage(route) {
   drawText(bmp, f.mid, ogLine, { x: LEFT, y: 440, size: 38, colour: p.ink });
 
   // Supporting, not the subject: right, vertically centred, a third of its old size.
-  mark(bmp, slug, MARK_LEFT, 250, 200, p);
+  // A route drawn from another page's body (the size pages are compress.html) carries that page's mark.
+  mark(bmp, route.from ?? slug, MARK_LEFT, 250, 200, p);
 
   bmp.rect(LEFT, 522, 260, 10, p.ink);
 

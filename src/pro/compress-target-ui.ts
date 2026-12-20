@@ -179,6 +179,12 @@ export function mountTarget(host: HTMLElement, ctx: TargetContext): void {
     o.textContent = u;
     unit.append(o);
   }
+  // A size page (tools/size-pages.mjs) fills the box with its own size, for the owner's controls and the locked ones alike.
+  const sizePage = document.querySelector<HTMLElement>('[data-size-target]')?.dataset;
+  if (sizePage?.sizeAmount && (sizePage.sizeUnit === 'KB' || sizePage.sizeUnit === 'MB')) {
+    amount.value = sizePage.sizeAmount;
+    unit.value = sizePage.sizeUnit;
+  }
   const sizeGo = document.createElement('button');
   sizeGo.type = 'button';
   sizeGo.className = 'btn-quiet';

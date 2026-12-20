@@ -20,6 +20,7 @@ import { PADDLE } from './paddle-config.mjs';
 import { faqBlock } from './faq.mjs';
 import { PRO_COPY, PRO_FEATURES, SELLING_SURFACE, proState, proStrip, proPanel, proSheet, proSurfaces, proWhere, proShorts, proLede, lockedPanelStatic } from './pro-copy.mjs';
 import { icon } from './icons.mjs';
+import { SIZE_PAGES, sizeHead, sizeGuide, sizeLinks } from './size-pages.mjs';
 import { ogImage, markGeometry } from './og-images.mjs';
 import { Bitmap } from './png.mjs';
 import { LANGUAGES } from './langs.mjs';
@@ -122,7 +123,9 @@ const PRO_SENTINEL_PREFIX = 'pdfiq-pro:';
  * in any other build they are absent — no page, no bundle, no link — not hidden.
  */
 // A `sale` page (/pro/buy/) joins only a build that can actually sell: tools/paddle-config.mjs.
-const ROUTES = PRO ? [...ALL, ...PRO_PAGES.filter((p) => !p.sale || PADDLE?.page)] : ALL;
+// The compress-to-a-size pages (tools/size-pages.mjs) are Pro-flag pages too: each is the compress tool set up for one
+// size, and the size box they fill in is Pro's. In a flag-off build they are absent, like the rest.
+const ROUTES = PRO ? [...ALL, ...PRO_PAGES.filter((p) => !p.sale || PADDLE?.page), ...SIZE_PAGES] : ALL;
 /**
  * Signing in needs a Firebase web key, and Pro needs signing in: without it /account/ says so and makes no request.
  *
@@ -517,7 +520,7 @@ ${FONT_PRELOADS}
 <style>${css}</style>
 </head>
 <body${shell}>${page.slug === '' ? '\n  <canvas class="gridtrail" data-gridtrail aria-hidden="true"></canvas>' : ''}
-${PREVIEW_DEPLOY ? PREVIEW_BANNER + '\n' : ''}<a class="skip-link" href="#main">${TOOLS.some((t) => t.slug === page.slug) ? 'Skip to the tool' : 'Skip to content'}</a>
+${PREVIEW_DEPLOY ? PREVIEW_BANNER + '\n' : ''}<a class="skip-link" href="#main">${TOOLS.some((t) => t.slug === page.slug) || page.size ? 'Skip to the tool' : 'Skip to content'}</a>
 ${header(page.slug, sells)}
   <main class="site-main${page.slug === '' ? ' site-main--home' : ''}" id="main">
 ${body}
@@ -769,7 +772,8 @@ async function bundle() {
     // entry of any route — it loads on every page, like net.ts, because the question it answers
     // follows you between tools.
     ...(LOCAL ? [join(ROOT, 'src/pro/local-badge.ts')] : []),
-    ...ROUTES.filter((p) => p.entry).map((p) => join(ROOT, `src/${p.entryDir ?? 'entries'}/${p.entry}.ts`)),
+    // A Set: the size pages share compress.ts with /compress/, and one entry point is one bundle.
+    ...new Set(ROUTES.filter((p) => p.entry).map((p) => join(ROOT, `src/${p.entryDir ?? 'entries'}/${p.entry}.ts`))),
   ];
 
   // Entry filenames carry a content hash. Without one, `immutable` on /assets/* is a
@@ -884,10 +888,15 @@ function robots() {
  * Line endings are folded before hashing: this repo holds a mix, and a checkout that normalises them must not look
  * like every page was rewritten.
  */
-function contentSha(slug) {
-  const file = join(ROOT, `src/pages/${slug || 'index'}.html`);
+function contentSha(page) {
+  const slug = page.slug;
+  const file = join(ROOT, `src/pages/${page.from ?? (slug || 'index')}.html`);
   if (!existsSync(file)) throw new Error(`no source file for /${slug} at ${file}; its lastmod has nothing to hash`);
-  return createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);
+  const hash = createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
+  // A size page is compress.html plus what tools/size-pages.mjs writes into it: hash both, so a change to either moves
+  // its date. The guide is generated from the entry, and the entry is plain data, so this is the page's own content.
+  if (page.size) hash.update(sizeGuide(page)).update(JSON.stringify(page));
+  return hash.digest('hex').slice(0, 16);
 }
 
 /**
@@ -913,7 +922,7 @@ function sitemap() {
 
   const urls = indexed.map((p) => {
     const key = p.slug || 'index';
-    const sha = contentSha(p.slug);
+    const sha = contentSha(p);
     const date = stored[key]?.sha === sha ? stored[key].date : today;
     next[key] = { sha, date };
     return `  <url><loc>${ORIGIN}${href(p.slug)}</loc><lastmod>${date}</lastmod></url>`;
@@ -923,6 +932,28 @@ function sitemap() {
   const sorted = Object.fromEntries(Object.keys(next).sort().map((k) => [k, next[k]]));
   writeFileSync(SITEMAP_DATES, `${JSON.stringify(sorted, null, 2)}\n`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+/**
+ * compress.html, set up for one size (tools/size-pages.mjs): its own heading, the size on the heading block for the
+ * scripts to read, and the size guide where /compress/ has its questions. Every replacement is asserted: a replace that
+ * matches nothing returns success, and the page would ship as a second /compress/ under another title.
+ */
+function sizePageBody(page, body, file) {
+  const once = (from, to) => {
+    const count = body.split(from).length - 1;
+    if (count !== 1) throw new Error(`/${page.slug}: expected one ${JSON.stringify(from)} in ${file}, found ${count}`);
+    body = body.replace(from, to);
+  };
+  const s = page.size;
+  const [h1, lede] = sizeHead(page);
+  once('<div class="tool-head">', `<div class="tool-head" data-size-target="${s.bytes}" data-size-amount="${s.amount}" data-size-unit="${s.unit}" data-size-label="${s.label}" data-size-start="${s.start}">`);
+  once('<h1 class="page-title">Compress PDF</h1>', h1);
+  once('<p class="page-lede">Make a PDF smaller. It never leaves this tab.</p>', lede);
+  // The questions are /compress/'s, and seven copies of one FAQ would be seven pages saying the same thing.
+  body = body.replace(/[ \t]*<!--FAQ-->/, sizeGuide(page));
+  if (body.includes('<!--FAQ-->')) throw new Error(`FAQ marker survived on /${page.slug}`);
+  return body;
 }
 
 async function build() {
@@ -939,12 +970,18 @@ async function build() {
   const assets = await bundle();
 
   for (const page of ROUTES) {
-    const file = join(ROOT, 'src/pages', `${page.slug || 'index'}.html`);
+    const file = join(ROOT, 'src/pages', `${page.from ?? (page.slug || 'index')}.html`);
     if (!existsSync(file)) {
       console.warn(`  (skip) no page body for /${page.slug} — expected src/pages/${page.slug || 'index'}.html`);
       continue;
     }
     let body = applyProBlocks(applySaleBlocks(readFileSync(file, 'utf8'), Boolean(PADDLE?.page), file), PRO, file);
+    if (page.size) body = sizePageBody(page, body, file);
+    // Links between /compress/ and the size pages, both ways. Only where the size pages exist: a flag-off build has none.
+    if (body.includes('<!--SIZE_LINKS-->')) {
+      body = body.replace(/[ \t]*<!--SIZE_LINKS-->/, PRO ? sizeLinks(page.slug) : '');
+      if (body.includes('<!--SIZE_LINKS-->')) throw new Error(`SIZE_LINKS marker survived substitution in ${file}`);
+    }
     // The page supplies the grid container; this fills it. Asserting the marker was
     // actually consumed, rather than assuming replace() matched, is the same discipline
     // as grepping the built output — a replace that hits nothing returns success.
@@ -959,7 +996,7 @@ async function build() {
     // they are in the right place). The same shapes as the homepage tile, in plain ink, at 42px.
     const ZONE_MARK = '<span class="dropzone__mark" aria-hidden="true"></span>';
     if (body.includes(ZONE_MARK)) {
-      body = body.replace(ZONE_MARK, `<span class="dropzone__mark" aria-hidden="true">${icon(page.slug).replace('class="toolcard__mark"', 'class="dropzone__glyph"').replace('width="24" height="24"', 'width="42" height="42"')}</span>`);
+      body = body.replace(ZONE_MARK, `<span class="dropzone__mark" aria-hidden="true">${icon(page.from ?? page.slug).replace('class="toolcard__mark"', 'class="dropzone__glyph"').replace('width="24" height="24"', 'width="42" height="42"')}</span>`);
       if (body.includes(ZONE_MARK)) throw new Error(`the drop zone mark was not replaced in ${file}`);
     }
     // The homepage describes the application itself. Not added elsewhere: a tool page is a
