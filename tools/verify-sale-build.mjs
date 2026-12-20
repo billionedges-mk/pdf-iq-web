@@ -23,6 +23,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PRO as PRO_OFFER } from './site.mjs';
+import { PRO_COPY } from './pro-copy.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
@@ -141,7 +142,11 @@ for (const [label, env] of [['site, no flags', {}], ['site, Pro without sale', {
   ok(/<span class="pro-tag" data-pro-label hidden>PRO<\/span>/.test(mergeHtml) && /data-account-control hidden>Sign in<\/a>/.test(mergeHtml), "and the bar's PRO tag and account control, hidden until settled");
   ok(siteJs.includes('acct acct--out') && siteJs.includes('acct__av') && siteJs.includes('Your account, signed in as'), 'the page code that settles the account control (Sign in pill, or initial and name) is in the bundle');
   ok(siteJs.includes('pdfiq-pro:strip') && /settleSellingMarks|\[data-pro-strip\], \[data-pro-label\]/.test(siteJs), 'the page code that settles them (show unless owned) is in the bundle');
-  ok(siteJs.includes('The three presets are free and report the real before and after') && siteJs.includes('Add a password to a copy of a PDF, or take one off, written AES-256.'), "the locked controls' what and instead sentences are pro-copy.mjs's");
+  // The probes are read from PRO_COPY, not typed here: a hand-typed copy of a sentence fails the first time the
+  // sentence is edited, and says nothing about whether the bundle still carries pro-copy's words. Two plain-ASCII
+  // sentences, so the bundler has no character to escape.
+  const probes = [PRO_COPY.find((c) => c.key === 'target')?.instead, PRO_COPY.find((c) => c.key === 'password')?.what];
+  ok(probes.every((p) => p && /^[\x20-\x7e]+$/.test(p) && siteJs.includes(p)), "the locked controls' what and instead sentences are pro-copy.mjs's");
   ok(!siteJs.includes('Yours with Pro'), 'an owner is not told "Yours with Pro" on OCR: after buying, nothing sells');
   // Redesign stage 2: each tool's own mark in its drop zone; the strip hidden before a file; the gold locked panel; and no
   // promise that a purchase crosses between the website and the Android app (it does not: BILLING_ENABLED is not split).

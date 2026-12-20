@@ -21,6 +21,11 @@
  * still only link to it.
  */
 import { PRO } from './site.mjs';
+import { PRESETS, LADDER, LADDER_TOP } from './compress-facts.mjs';
+
+// The compress-to-a-size numbers below (the free ceiling, how many settings Pro has, where they start and stop) are read
+// from the code by tools/compress-facts.mjs, which refuses the build if any of them stops being true.
+const BALANCED = PRESETS.balanced;
 
 const NL = '\n';
 
@@ -78,16 +83,25 @@ export const PRO_COPY = [
     inApp: false,
     short: 'compressing to a size',
     strip: 'compress-to-a-size',
-    panel: ['Compress to a size', 'ask for 5 MB; it tries settings and measures'],
+    panel: ['Compress to a size', 'the sharpest copy that fits the size you ask for'],
     title: 'Compress to a target',
     feature: 'Advanced compression — target a file size or a dpi',
     route: '/compress/',
-    what: 'Ask for “no larger than 5 MB”, or “no image above 150 dpi”, and it tries settings and '
-      + 'measures what they produced rather than leaving you to guess between presets.',
-    onDevice: 'Each attempt is a real compression run in your browser, measured, and what you keep '
-      + 'is the mildest setting that actually met the target — or a plain answer that it cannot be met.',
-    instead: 'The three presets are free and report the real before and after, so trying Balanced '
-      + 'and then Smaller costs two clicks and tells you the truth about both.',
+    // Sold on the top, not the floor. Measured on 20 December 2026: the free presets reached every target from 100 KB
+    // up on three test documents, and Pro's search landed at 130 to 200 dpi where the free settings cannot go above
+    // Balanced. So what it adds is the sharpest copy that fits, never a smaller file; the floor is shared, and
+    // `onDevice` says so.
+    what: 'The sharpest copy that still fits your limit. Ask for “no larger than 5 MB” and it spends whatever '
+      + `room the limit leaves on picture quality: the free presets go no sharper than ${BALANCED.name}, at `
+      + `${BALANCED.dpi} dpi, and this has ${LADDER.length} settings, from ${LADDER_TOP.dpi} dpi down, including steps `
+      + 'between the free ones. Or ask for “no image above 150 dpi” and it holds that instead.',
+    onDevice: 'Each attempt is a real compression run in your browser, measured, and what you keep is the sharpest '
+      + 'setting that met the limit — or a plain answer that it cannot be met. It goes no lower than '
+      + `${PRESETS.smallest.name}, so it never makes a file smaller than the free presets can: the floor is shared, `
+      + 'and what Pro adds is the top.',
+    instead: 'The three presets are free and may well be all you need to get under a limit. Each reports the real '
+      + `before and after, so trying ${BALANCED.name} and then ${PRESETS.smaller.name} costs two clicks and tells you `
+      + 'the truth about both.',
   },
   {
     key: 'password',

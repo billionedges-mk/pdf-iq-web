@@ -22,70 +22,14 @@
  * arithmetic — that is the weakest point, and it is said so rather than padded with invented context about who needs
  * which size. We have no evidence about any portal's rules, so none are named.
  *
- * WHAT THE COPY RESTS ON IS READ FROM THE CODE, not typed again here. The preset names come out of src/lib/compress.ts,
- * and the sentence "Pro stops at Smallest too" is only written if src/pro/compress-target.ts still makes it true: its
- * ladder must end on the Smallest preset's exact setting, and its search must try that floor first. Change either and
- * the build refuses these pages instead of publishing a claim the code no longer keeps.
+ * WHAT THE COPY RESTS ON IS READ FROM THE CODE, not typed again here: tools/compress-facts.mjs reads the preset names
+ * and Pro's ladder, and refuses the build if "Pro stops at Smallest", "it starts sharper than Balanced" or "it has steps
+ * between the free ones" stops being true. /pro/ reads the same module, so the two cannot drift apart.
  */
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { PRESETS as P, LADDER, LADDER_TOP as TOP } from './compress-facts.mjs';
 import { PRO_COPY } from './pro-copy.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-// ---------------------------------------------------------------- facts, parsed from the code
-
-/** The free presets, by exact line. A line that does not match this shape fails the build rather than being skipped. */
-function readPresets() {
-  const src = readFileSync(join(ROOT, 'src/lib/compress.ts'), 'utf8').replace(/\r\n/g, '\n');
-  const block = /export const PRESETS: Preset\[\] = \[\n([\s\S]*?)\n\];/.exec(src);
-  if (!block) throw new Error('size-pages: PRESETS not found in src/lib/compress.ts');
-  const line = /^ {2}\{ key: '([a-z]+)', name: '([^']+)', note: '([^']+)', targetDpi: (\d+), quality: ([\d.]+) \},$/;
-  const presets = block[1].split('\n').map((l) => {
-    const m = line.exec(l);
-    if (!m) throw new Error(`size-pages: a PRESETS line is not the shape this reads: ${JSON.stringify(l)}`);
-    return { key: m[1], name: m[2], note: m[3], dpi: Number(m[4]), quality: Number(m[5]) };
-  });
-  if (presets.length !== 3) throw new Error(`size-pages: expected 3 presets, read ${presets.length}`);
-  return Object.fromEntries(presets.map((p) => [p.key, p]));
-}
-
-/** The target search's settings, by exact line. */
-function readLadder() {
-  const src = readFileSync(join(ROOT, 'src/pro/compress-target.ts'), 'utf8').replace(/\r\n/g, '\n');
-  const ladder = /export const LADDER: readonly Step\[\] = \[\n([\s\S]*?)\n\];/.exec(src);
-  if (!ladder) throw new Error('size-pages: LADDER not found in src/pro/compress-target.ts');
-  const steps = ladder[1].split('\n').map((l) => {
-    const m = /^ {2}\{ dpi: (\d+), quality: ([\d.]+) \},$/.exec(l);
-    if (!m) throw new Error(`size-pages: a LADDER line is not the shape this reads: ${JSON.stringify(l)}`);
-    return { dpi: Number(m[1]), quality: Number(m[2]) };
-  });
-  return { steps, lines: src.split('\n').map((l) => l.trim()) };
-}
-
-/** True only while the target search's floor is the Smallest preset and it is tried first. */
-function proStopsAtSmallest({ steps, lines }, smallest) {
-  const floor = steps[steps.length - 1];
-  return floor.dpi === smallest.dpi && floor.quality === smallest.quality
-    && lines.includes('export const FLOOR_INDEX = LADDER.length - 1;')
-    && lines.includes('const floor = await pass(LADDER[FLOOR_INDEX], passes);')
-    && steps.every((s) => s.dpi >= floor.dpi && s.quality >= floor.quality);
-}
-
-const P = readPresets();
-for (const key of ['balanced', 'smaller', 'smallest']) {
-  if (!P[key]) throw new Error(`size-pages: the copy names the '${key}' preset and src/lib/compress.ts has none`);
-}
-const L = readLadder();
-if (!proStopsAtSmallest(L, P.smallest)) {
-  throw new Error('size-pages: the pages say Pro\'s target search stops at Smallest, and src/pro/compress-target.ts no longer does');
-}
-// "Pro also tries sharper settings than Balanced" is only written while that is so.
-const TOP = L.steps[0];
-if (!(TOP.dpi > P.balanced.dpi && TOP.quality > P.balanced.quality)) {
-  throw new Error('size-pages: the pages say Pro tries sharper settings than Balanced, and its ladder no longer starts above it');
-}
+// The preset names, Pro's ladder and every claim about them are read and checked in tools/compress-facts.mjs.
 const TARGET = PRO_COPY.find((c) => c.key === 'target');
 if (!TARGET) throw new Error('size-pages: no target entry in tools/pro-copy.mjs');
 
@@ -214,7 +158,7 @@ export function sizeGuide(page) {
       <h2>The sharpest copy under ${T}, with Pro</h2>
       <p>Try the free settings first: they may well be all you need to get under ${T}. What Pro's compress-to-a-size
          adds is quality. The free settings go no sharper than ${P.balanced.name}, at ${P.balanced.dpi} dpi; Pro has
-         ${L.steps.length} settings, from ${TOP.dpi} dpi down to ${P.smallest.name}'s ${P.smallest.dpi}, including steps between
+         ${LADDER.length} settings, from ${TOP.dpi} dpi down to ${P.smallest.name}'s ${P.smallest.dpi}, including steps between
          the free ones. It runs ${P.smallest.name} first, to find out whether ${T} can be reached at all, then works
          back toward the sharpest setting that still fits. Each attempt is a real compression of your original,
          measured, and what you keep is the sharpest copy under ${T}, in one step &mdash; or a plain answer that it
