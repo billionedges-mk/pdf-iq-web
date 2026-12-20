@@ -512,8 +512,11 @@ export const PRO_PAGES = [
     // 2026). A route nobody can reach is the same as a route that is not there.
     // Indexable since 5 October 2026, for the reason given on Batch above.
     slug: 'password', name: 'Password', nav: 'Password', entry: 'password', entryDir: 'pro',
-    title: 'Password protect a PDF, or remove one — pdf-iq',
-    description: 'Add a password to a PDF, or take one off, on your device. Part of Pro.',
+    // Removal leads (20 December 2026): "remove password from pdf" is searched far more than adding one, and this page
+    // already did both — a second page for removal would compete with this one, and both would lose. It says you need
+    // the password, because it cannot take off one you do not have, and someone searching that phrase often does not.
+    title: 'Remove a password from a PDF, or add one — pdf-iq',
+    description: 'Take the password off a PDF you know the password to, or add one, on your device. Part of Pro.',
     ogSubject: 'Password',
     ogLine: 'Nothing leaves your device',
   },
