@@ -338,7 +338,47 @@ export const FAQ = [
   },
 ];
 
+/**
+ * Who this site's agreement is with, and where — the trader identity /terms closes on.
+ *
+ * ONE PLACE, ON PURPOSE. The trading name, the legal person behind it, the postal address, the governing law and the
+ * courts all move together when the trading wrapper changes (the owner may change it in January 2027), so they live
+ * here and reach /terms through {{traderStatement}} and {{traderPostal}}. Editing this object is the whole update;
+ * nothing in src/pages/terms.html repeats any of it.
+ *
+ * WHY IT EXISTS. Google Play's trader status declaration (due 1 February 2027; trader details published from
+ * 1 March 2027) points at this page, and non-declaration removes the developer profile and both apps from Play.
+ * bilva.app/terms carries the same block, and the two must agree: `statement` and every `postal` line were copied
+ * from the live bilva.app/terms on 20 December 2026 and checked character for character against it. The statement
+ * has no pronoun, which is why it transfers verbatim from a site that writes in "I" to one that writes in "we".
+ *
+ * `postal[0]` is the trading name and renders bold, as bilva renders it; the rest are the address lines in order.
+ *
+ * NOT YET FROM HERE, and worth knowing before the wrapper changes: the trading name is also written on /privacy
+ * (twice), in the footer's copyright line (tools/build.mjs) and in the homepage's Organization JSON-LD. Those are
+ * the same fact and would go stale together.
+ */
+export const TRADER = {
+  statement: 'BillionEdges is a sole proprietorship of Maneesh Kumar. These terms are governed by the laws of India, '
+    + 'and the courts of India have jurisdiction, without affecting any right you have to bring a claim where you live.',
+  postal: [
+    'BillionEdges',
+    'A2603, Opposite Metro University, Sport City 1, Plot No GH-04,',
+    'Atul Marg, Bisrakh Jalalpur, Greater Noida,',
+    'Noida - 201318, India',
+  ],
+};
+// substituteTokens() fails a build on an unknown or surviving token, but not on an empty one — a half-finished edit
+// here would ship an empty paragraph or a one-line address in silence. So this refuses instead.
+if (!TRADER.statement.trim() || TRADER.postal.length < 2 || TRADER.postal.some((line) => !line.trim())) {
+  throw new Error('TRADER in tools/site.mjs is incomplete: /terms would publish a trader block with a part missing');
+}
+const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 export const TOKENS = {
+  // The trader block that closes /terms. Built from TRADER above, so one edit there updates the whole section.
+  traderStatement: escHtml(TRADER.statement),
+  traderPostal: [`<b>${escHtml(TRADER.postal[0])}</b>`, ...TRADER.postal.slice(1).map(escHtml)].join('<br>\n        '),
   // The checkout's address and Paddle's checkout host in this build, for the sale section of /privacy.
   // Empty in a build that is not selling, where the sale blocks that use them are removed.
   checkoutHost: PADDLE?.page ? new URL(PADDLE.checkoutOrigin).host : '',

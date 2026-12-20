@@ -352,6 +352,10 @@ input, button, select, textarea { font-family: inherit; }
 .prose h2 { margin: 34px 0 10px; font-size: 21px; line-height: 1.3; font-weight: 800; letter-spacing: -.015em; }
 .prose h3 { margin: 22px 0 8px; font-size: 17px; line-height: 1.35; font-weight: 700; }
 .prose code { font-family: var(--mono); font-size: .9em; }
+/* The trader's postal address that closes /terms (TRADER in tools/site.mjs). <address> renders italic in every
+   browser by default; this is a block of facts a regulator reads, not a quotation, so it sits upright in the
+   prose's own size, leading and bottom margin. overflow-wrap so a long address line cannot push a phone sideways. */
+.postal { margin: 0 0 14px; font-style: normal; line-height: 1.65; overflow-wrap: anywhere; }
 .prose__updated { margin: 4px 0 22px; font-size: 13.5px; line-height: 1.5; color: var(--ink-76); }
 .prose .prose__updated { margin: 28px 0 0; }
 .tool-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }

@@ -1,7 +1,9 @@
     <div class="tool-head">
       <h1 class="page-title">Terms of use</h1>
     </div>
-    <p class="prose__updated">Last updated 13 September 2026</p>
+    <!-- The page promises, under "Changes and contact", that "the date above will change" when these terms do. The
+         trader block added on 20 December 2026 adds a governing-law and jurisdiction clause, so it does. -->
+    <p class="prose__updated">Last updated 20 December 2026</p>
 
     <div class="prose">
       <p>These terms cover the pdf-iq website and the PDFiq Android app. Using either means you
@@ -89,6 +91,17 @@
       <p>We may update these terms; the date above will change and material changes will be noted
          on the homepage. Reach us at
          <a href="mailto:support@pdf-iq.com">support@pdf-iq.com</a>.</p>
+
+      <!-- Who the agreement is with, and where. Every fact in it comes from TRADER in tools/site.mjs — the trading
+           name, the legal person, the address, the governing law and the courts move together when the trading
+           wrapper changes, so none of them is typed here. Only the heading and the contact line belong to this page.
+           Google Play's trader status declaration points at this section, and bilva.app/terms carries the same one. -->
+      <h2 id="who-and-where">Who this agreement is with, and where</h2>
+      <p>{{traderStatement}}</p>
+      <address class="postal">
+        {{traderPostal}}
+      </address>
+      <p>Write to us at <a href="mailto:support@pdf-iq.com">support@pdf-iq.com</a> about anything in these terms.</p>
 
       <p>See also <a href="/privacy/">Privacy</a> and <a href="/support/">Support</a>.</p>
     </div>
