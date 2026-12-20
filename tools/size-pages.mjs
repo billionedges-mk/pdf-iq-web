@@ -1,21 +1,26 @@
 /**
- * The compress-to-a-size landing pages: /compress-pdf-to-50kb/ to /compress-pdf-to-2mb/.
+ * The compress-to-a-size landing pages: /compress-pdf-to-100kb/, /compress-pdf-to-200kb/, /compress-pdf-to-500kb/.
+ *
+ * THREE, NOT SIX. Six were built on 20 December (50 KB, 100 KB, 200 KB, 500 KB, 1 MB, 2 MB); three were approved for
+ * publication. The other three, and the "roomy" advice only 1 MB and 2 MB used, are in git history at 94b8c62.
  *
  * WHY THEY EXIST. People search for "compress pdf to 100kb" and its siblings in large numbers, and the site had no
  * page for any of them. Compressing to a size you choose is Pro's, on this website only — so the demand and the
  * product line up, and each page is the compress tool itself, set up for that size: the free preset worth trying
  * first is selected, the Pro size box is filled in, and the result says whether this file came in under the size.
  *
- * NO SIZE CLAIMS. Nothing here states or implies what a file compresses to: the real-document measurement has not
- * been run. What these pages say is arithmetic (bytes, kilobyte conventions, a budget divided by pages), what the
+ * NO SIZE CLAIMS. Nothing here states or implies what a file compresses to. The real-document measurement of
+ * 20 December found the free settings reached every target from 100 KB up on all three test documents — that is why
+ * the Pro section says to try the free settings first, and why it sells sharpness, not a smaller file. It is still
+ * three documents, so no page states a rate. What these pages say is arithmetic (bytes, kilobyte conventions, a budget divided by pages), what the
  * tool does, and what to do when a size cannot be reached. The only before-and-after anyone sees is their own file's,
  * measured in front of them.
  *
- * NOT DOORWAYS. Six pages that differ only by a number would be. These differ in what the page does on load (which
- * preset is selected, what the size box holds, what the result is measured against) and in the advice, which falls
- * into three groups: a tight budget, a middle one, and a roomy one. The two pages in each group share their advice
- * and differ in their arithmetic — that is the weakest point, and it is said so rather than padded with invented
- * context about who needs which size. We have no evidence about any portal's rules, so none are named.
+ * NOT DOORWAYS. Pages that differ only by a number would be. These differ in what the page does on load (which
+ * preset is selected, what the size box holds, what the result is measured against) and in the advice: 100 KB is a
+ * tight budget, 200 KB and 500 KB a middle one. The two middle pages share their advice and differ in their
+ * arithmetic — that is the weakest point, and it is said so rather than padded with invented context about who needs
+ * which size. We have no evidence about any portal's rules, so none are named.
  *
  * WHAT THE COPY RESTS ON IS READ FROM THE CODE, not typed again here. The preset names come out of src/lib/compress.ts,
  * and the sentence "Pro stops at Smallest too" is only written if src/pro/compress-target.ts still makes it true: its
@@ -46,8 +51,8 @@ function readPresets() {
   return Object.fromEntries(presets.map((p) => [p.key, p]));
 }
 
-/** True only while the target search's floor is the Smallest preset and it is tried first. */
-function proStopsAtSmallest(smallest) {
+/** The target search's settings, by exact line. */
+function readLadder() {
   const src = readFileSync(join(ROOT, 'src/pro/compress-target.ts'), 'utf8').replace(/\r\n/g, '\n');
   const ladder = /export const LADDER: readonly Step\[\] = \[\n([\s\S]*?)\n\];/.exec(src);
   if (!ladder) throw new Error('size-pages: LADDER not found in src/pro/compress-target.ts');
@@ -56,8 +61,12 @@ function proStopsAtSmallest(smallest) {
     if (!m) throw new Error(`size-pages: a LADDER line is not the shape this reads: ${JSON.stringify(l)}`);
     return { dpi: Number(m[1]), quality: Number(m[2]) };
   });
+  return { steps, lines: src.split('\n').map((l) => l.trim()) };
+}
+
+/** True only while the target search's floor is the Smallest preset and it is tried first. */
+function proStopsAtSmallest({ steps, lines }, smallest) {
   const floor = steps[steps.length - 1];
-  const lines = src.split('\n').map((l) => l.trim());
   return floor.dpi === smallest.dpi && floor.quality === smallest.quality
     && lines.includes('export const FLOOR_INDEX = LADDER.length - 1;')
     && lines.includes('const floor = await pass(LADDER[FLOOR_INDEX], passes);')
@@ -68,8 +77,14 @@ const P = readPresets();
 for (const key of ['balanced', 'smaller', 'smallest']) {
   if (!P[key]) throw new Error(`size-pages: the copy names the '${key}' preset and src/lib/compress.ts has none`);
 }
-if (!proStopsAtSmallest(P.smallest)) {
+const L = readLadder();
+if (!proStopsAtSmallest(L, P.smallest)) {
   throw new Error('size-pages: the pages say Pro\'s target search stops at Smallest, and src/pro/compress-target.ts no longer does');
+}
+// "Pro also tries sharper settings than Balanced" is only written while that is so.
+const TOP = L.steps[0];
+if (!(TOP.dpi > P.balanced.dpi && TOP.quality > P.balanced.quality)) {
+  throw new Error('size-pages: the pages say Pro tries sharper settings than Balanced, and its ladder no longer starts above it');
 }
 const TARGET = PRO_COPY.find((c) => c.key === 'target');
 if (!TARGET) throw new Error('size-pages: no target entry in tools/pro-copy.mjs');
@@ -127,33 +142,19 @@ const ADVICE = {
          which images were re-encoded and which were left alone, and why. After that, the way down is fewer pages:
          ${split} takes out the ones you need, or cuts the file into parts.`,
   },
-  roomy: {
-    start: 'balanced',
-    first: (T) => `<strong>${P.balanced.name}</strong> is selected for you on this page &mdash; ${P.balanced.note}. It
-         changes the least of the three, so try it first and only go harsher if the result is still over ${T}. And
-         drop the file before deciding anything: if it is already under ${T}, the page says so straight away, and
-         there is nothing to do.`,
-    ifNot: (T) => `If even ${P.smallest.name} leaves it over ${T}, the settings have nothing more to give:
-         ${P.smallest.name} is the harshest of the three, and Pro's compress-to-a-size stops there too. The result says
-         what was re-encoded and what was left alone. From there, ${split} can cut it into parts or take out only the pages that are needed.`,
-  },
 };
 
 // ---------------------------------------------------------------- the pages
 
 const TARGETS = [
-  { amount: 50, unit: 'KB', group: 'tight' },
   { amount: 100, unit: 'KB', group: 'tight' },
   { amount: 200, unit: 'KB', group: 'middle' },
   { amount: 500, unit: 'KB', group: 'middle' },
-  { amount: 1, unit: 'MB', group: 'roomy' },
-  { amount: 2, unit: 'MB', group: 'roomy' },
 ];
 
 const DESCRIBE = {
   tight: (T) => `Compress a PDF toward ${T} without uploading it. Starts on the harshest setting, so you learn first whether ${T} can be reached — and says so plainly when it can't.`,
   middle: (T) => `Compress a PDF to fit ${T}, without uploading it. Starts on the middle setting, measures the result against ${T}, and tells you which way to go next.`,
-  roomy: (T) => `Get a PDF under ${T} without uploading it. Starts on the gentlest setting, and tells you as soon as you drop a file that is already under ${T}.`,
 };
 
 export const SIZE_PAGES = TARGETS.map((t) => {
@@ -204,17 +205,22 @@ export function sizeGuide(page) {
 
       <h2>Which setting to try first</h2>
       <p>${advice.first(T)}</p>
+      <p>One thing to check after ${P.smallest.name}: any barcode. At ${P.smallest.dpi} dpi its bars can begin to run
+         together, so a scanner may struggle with it even while the words around it are still clear to read.</p>
 
       <h2>If it will not go under ${T}</h2>
       <p>${advice.ifNot(T)}</p>
 
-      <h2>Compressing to ${T} exactly, with Pro</h2>
-      <p>Pro's compress-to-a-size does the trying for you. It runs ${P.smallest.name} first, to find out whether ${T}
-         can be reached at all, then works back toward the mildest setting that still fits. Each attempt is a real
-         compression of your original, measured, and what you keep is the sharpest copy under ${T} &mdash; or a plain
-         answer that it cannot be met, with the size ${P.smallest.name} reached. It stops at ${P.smallest.name} too, so
-         it never gets a file lower than the free setting can; what it saves you is the trial and error. On this page
-         the size box is already set to ${T}. ${app} <a href="/pro/">What Pro is</a>.</p>
+      <h2>The sharpest copy under ${T}, with Pro</h2>
+      <p>Try the free settings first: they may well be all you need to get under ${T}. What Pro's compress-to-a-size
+         adds is quality. The free settings go no sharper than ${P.balanced.name}, at ${P.balanced.dpi} dpi; Pro has
+         ${L.steps.length} settings, from ${TOP.dpi} dpi down to ${P.smallest.name}'s ${P.smallest.dpi}, including steps between
+         the free ones. It runs ${P.smallest.name} first, to find out whether ${T} can be reached at all, then works
+         back toward the sharpest setting that still fits. Each attempt is a real compression of your original,
+         measured, and what you keep is the sharpest copy under ${T}, in one step &mdash; or a plain answer that it
+         cannot be met, with the size ${P.smallest.name} reached. It goes no further than ${P.smallest.name}, so it
+         never gets a file smaller than the free settings can. On this page the size box is already set to ${T}.
+         ${app} <a href="/pro/">What Pro is</a>.</p>
       </section>`;
 }
 
