@@ -354,15 +354,18 @@ export const FAQ = [
  *
  * `postal[0]` is the trading name and renders bold, as bilva renders it; the rest are the address lines in order.
  *
- * NOT YET FROM HERE, and worth knowing before the wrapper changes: the trading name is also written on /privacy
- * (twice), in the footer's copyright line (tools/build.mjs) and in the homepage's Organization JSON-LD. Those are
- * the same fact and would go stale together.
+ * `name` is the trading name on its own, and the statement and `postal[0]` are built from it. It also reaches
+ * /privacy (three times, through {{traderName}}), the footer's copyright line and the homepage's Organization
+ * JSON-LD (both in tools/build.mjs). Moved here on 20 December 2026 with the built output checked byte for byte
+ * against the literals it replaced.
  */
+const TRADING_NAME = 'BillionEdges';
 export const TRADER = {
-  statement: 'BillionEdges is a sole proprietorship of Maneesh Kumar. These terms are governed by the laws of India, '
+  name: TRADING_NAME,
+  statement: `${TRADING_NAME} is a sole proprietorship of Maneesh Kumar. These terms are governed by the laws of India, `
     + 'and the courts of India have jurisdiction, without affecting any right you have to bring a claim where you live.',
   postal: [
-    'BillionEdges',
+    TRADING_NAME,
     'A2603, Opposite Metro University, Sport City 1, Plot No GH-04,',
     'Atul Marg, Bisrakh Jalalpur, Greater Noida,',
     'Noida - 201318, India',
@@ -370,7 +373,7 @@ export const TRADER = {
 };
 // substituteTokens() fails a build on an unknown or surviving token, but not on an empty one — a half-finished edit
 // here would ship an empty paragraph or a one-line address in silence. So this refuses instead.
-if (!TRADER.statement.trim() || TRADER.postal.length < 2 || TRADER.postal.some((line) => !line.trim())) {
+if (!TRADER.name.trim() || !TRADER.statement.trim() || TRADER.postal.length < 2 || TRADER.postal.some((line) => !line.trim())) {
   throw new Error('TRADER in tools/site.mjs is incomplete: /terms would publish a trader block with a part missing');
 }
 const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -379,6 +382,8 @@ export const TOKENS = {
   // The trader block that closes /terms. Built from TRADER above, so one edit there updates the whole section.
   traderStatement: escHtml(TRADER.statement),
   traderPostal: [`<b>${escHtml(TRADER.postal[0])}</b>`, ...TRADER.postal.slice(1).map(escHtml)].join('<br>\n        '),
+  // The trading name on its own, for /privacy's publisher sentences.
+  traderName: escHtml(TRADER.name),
   // The checkout's address and Paddle's checkout host in this build, for the sale section of /privacy.
   // Empty in a build that is not selling, where the sale blocks that use them are removed.
   checkoutHost: PADDLE?.page ? new URL(PADDLE.checkoutOrigin).host : '',

@@ -48,8 +48,9 @@
     "date": "2026-12-20"
   },
   "privacy": {
-    "sha": "f1e78147b9da7975",
-    "date": "2026-09-26"
+    "sha": "3a90671b126f3b1b",
+    "date": "2026-09-26",
+    "pinned": "Held by hand on 20 December 2026. The source changed (the trading name became {{traderName}}, three times) but the built page is byte-identical in both build states, so its content has not changed since 26 September and a new date would be a false freshness signal. Unpin when the lastmod hash reads what the page says rather than its source file (TECH_DEBT.md, 'lastmod hashes the page source'): delete this field then, and the date should hold by itself."
   },
   "pro": {
     "sha": "dd4ebcb2d42ab9bc",

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import * as esbuild from 'esbuild';
 import { applyProBlocks, applySaleBlocks } from './pro-blocks.mjs';
-import { TOOLS, PAGES, ALL, PRO_PAGES, HOME_TOOLS, HOME_APP_CARD, APP_FEATURES, TOKENS, href, ORIGIN, PRO as PRO_OFFER } from './site.mjs';
+import { TOOLS, PAGES, ALL, PRO_PAGES, HOME_TOOLS, HOME_APP_CARD, APP_FEATURES, TOKENS, href, ORIGIN, PRO as PRO_OFFER, TRADER } from './site.mjs';
 import { AUTH } from './auth-config.mjs';
 import { PADDLE } from './paddle-config.mjs';
 import { faqBlock } from './faq.mjs';
@@ -391,7 +391,7 @@ ${toolLinks}
         </div>
       </nav>
       <div class="footband footband--base">
-        <p>&copy; ${year} BillionEdges</p>
+        <p>&copy; ${year} ${esc(TRADER.name)}</p>
         <p>Payments are handled by Paddle, the merchant of record</p>
       </div>
     </div>
@@ -911,6 +911,12 @@ function contentSha(page) {
  *
  * Entries for routes absent from this build are carried through untouched: a free build has no /batch/, and
  * dropping its date because this build could not see it would reset it on the next Pro build.
+ *
+ * PINNED ENTRIES. An entry may carry `pinned`: a sentence saying why its date was set by hand and when the pin can
+ * go. It is kept for exactly as long as the hash still matches — the pin vouches for that hash and no other — so the
+ * first real change to the page moves its date as usual and drops the pin with it. A pin is a workaround for the
+ * hash reading the page's source rather than what the page says (TECH_DEBT.md, "lastmod hashes the page source");
+ * when that is fixed, every pin should be deleted rather than carried forward.
  */
 function sitemap() {
   // noindex pages are not listed: a sitemap entry is a request to index, so listing one
@@ -923,8 +929,9 @@ function sitemap() {
   const urls = indexed.map((p) => {
     const key = p.slug || 'index';
     const sha = contentSha(p);
-    const date = stored[key]?.sha === sha ? stored[key].date : today;
-    next[key] = { sha, date };
+    const same = stored[key]?.sha === sha;
+    const date = same ? stored[key].date : today;
+    next[key] = same && stored[key].pinned ? { sha, date, pinned: stored[key].pinned } : { sha, date };
     return `  <url><loc>${ORIGIN}${href(p.slug)}</loc><lastmod>${date}</lastmod></url>`;
   }).join('\n');
 
@@ -1016,7 +1023,7 @@ async function build() {
       const org = {
         '@type': 'Organization',
         '@id': `${ORIGIN}/#organization`,
-        name: 'BillionEdges',
+        name: TRADER.name,
         url: `${ORIGIN}/`,
         logo: { '@type': 'ImageObject', url: `${ORIGIN}/logo.png`, width: 512, height: 512 },
         sameAs: ['https://billionedges.com', 'https://github.com/billionedges-mk'],
