@@ -753,3 +753,50 @@ is luck rather than design: the four that predate the mark simply do not show an
 device. The cadence above stands as the recipe for whenever one is wanted — not as work outstanding, and not as a
 thing anyone should expect to arrive. **If a release changes the app's chrome, type, wording or palette, the set
 becomes wrong at that moment and the decision to recapture is a fresh one**; nothing here will raise it.
+
+## lastmod hashes the page source, not what the page says (20 December 2026)
+
+`contentSha()` in `tools/build.mjs` hashes `src/pages/<slug>.html`. That is a proxy for "the page said something
+different", and it is wrong in both directions:
+
+- **Content changes while the source does not, and the date stays put.** A page whose visible text arrives through a
+  token or a generated block (the homepage grid, the footer, /pro/'s feature sections, the Pro panel) can change
+  completely without its source file moving. CLAIMS 72 accepted this as a conservative limit on 5 October, and
+  it first bit a change a reader would see on 16 November, when the homepage's Android card changed and its
+  lastmod did not.
+- **The source changes while the content does not, and the date moves.** On 20 December the trading name on
+  /privacy became `{{traderName}}`. The built page is byte-identical in both build states — checked with a full
+  `diff -r` of 285 free-build files and 311 selling-build files — and the hash still moved. /privacy's date is
+  held at 2026-09-26 by hand, with a `pinned` field in `src/sitemap-dates.json` saying why. That pin exists only
+  because of this defect.
+
+**The fix is to hash what the page says, and the obvious version of it has already failed once.** Hashing the
+built page is what shipped first, and CLAIMS 72 is the record of it: production is a selling build, the hashes
+were computed in a free build, every page differed, and every page got the deploy date. The two states are not
+close. At `83e9b0e`, `diff -rq` between the free and selling builds reports 90 differing files and
+directories. The 311-identical figure above is before-versus-after *within* one state, not across states, and
+must not be read as evidence that the states agree.
+
+So any version of this has to give one hash whatever state is building. Candidates, none tried:
+
+1. **Hash a fixed reference rendering.** Render each page in one named state for hashing only, whatever the
+   deploy is building. That costs a second render per page, and the state chosen has to be the one whose content
+   matters, which for a selling site is the selling state.
+2. **Hash `<main>` with the state-dependent blocks removed.** That is close to the 5 October attempt, plus
+   stripping `SALE`/`NOSALE`/`PRO` blocks and the tokens that vary by state. It is exact only while every
+   state-dependent part is marked, and an unmarked one reproduces CLAIMS 72.
+3. **Hash the source after token substitution, before state blocks are resolved.** That catches token-carried
+   changes like the trader name, but not generated blocks like the homepage grid or the Pro sections.
+
+**Acceptance, whichever is chosen:**
+
+- Building the free and the selling state at one commit gives every page the same hash.
+- The /privacy token swap holds its date with the pin deleted.
+- A change that reaches a page only through generated content moves that page's date. The homepage card from
+  16 November is the test case.
+- The first deploy after the change does not move any date that the content did not. Watch for this one:
+  changing the basis changes every stored hash, so the stored hashes need re-seeding to the new basis in the
+  same commit, keeping their dates, or every page gets the deploy date.
+
+**When it lands, delete every `pinned` field** in `src/sitemap-dates.json`. Today that is one, /privacy. The
+date should then hold by itself, and that is the check that the pin was right.
